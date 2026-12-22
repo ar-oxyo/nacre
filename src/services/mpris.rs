@@ -26,12 +26,7 @@ struct Player {
 pub async fn run(conn: &Connection, tx: &Sender<Event>, shared: &Shared) -> zbus::Result<()> {
     let dbus = fdo::DBusProxy::new(conn).await?;
     let signals = MatchRule::builder().msg_type(Type::Signal).path(PATH).build()?;
-    let owners = MatchRule::builder()
-        .msg_type(Type::Signal)
-        .sender("org.freedesktop.DBus")
-        .member("NameOwnerChanged")
-        .arg0ns("org.mpris.MediaPlayer2")
-        .build()?;
+    let owners = MatchRule::builder().msg_type(Type::Signal).sender("org.freedesktop.DBus").member("NameOwnerChanged").arg0ns("org.mpris.MediaPlayer2").build()?;
     let signals = MessageStream::for_match_rule(signals, conn, None).await?;
     let owners = MessageStream::for_match_rule(owners, conn, None).await?;
     let mut stream = futures_util::stream::select(signals, owners);

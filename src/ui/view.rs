@@ -133,18 +133,11 @@ fn peek_view(assets: &mut Assets, s: &Scene, peek: &Peek) -> Layer {
             })
         }
         Peek::Level { kind, value } => {
-            let icon = match kind {
-                Level::Volume => Icon::Volume,
-                Level::Muted => Icon::Muted,
-                Level::Brightness => Icon::Sun,
-                Level::Keyboard => Icon::Keyboard,
-                Level::Microphone => Icon::Microphone,
-            };
             // Largeur fixe : la jauge ne doit pas bouger pendant qu'on règle.
             let w = 232.0;
             let mut p = Painter::new(assets, w, s.bar, s.scale);
             let muted = *kind == Level::Muted;
-            p.icon(icon, 14.0, cy, 16.0, if muted { t.muted } else { t.text });
+            p.icon(level_icon(*kind), 14.0, cy, 16.0, if muted { t.muted } else { t.text });
             p.gauge(42.0, cy, 136.0, 4.0, if muted { 0.0 } else { *value }, t.faint, t.pearl);
             let label = if muted { "Muet".into() } else { format!("{}", (value * 100.0).round()) };
             p.text_right(&label, w - PAD, cy, 12.5, MEDIUM, 40.0, if muted { t.muted } else { t.text });
@@ -183,6 +176,16 @@ fn peek_view(assets: &mut Assets, s: &Scene, peek: &Peek) -> Layer {
     }
 }
 
+fn level_icon(kind: Level) -> Icon {
+    match kind {
+        Level::Volume => Icon::Volume,
+        Level::Muted => Icon::Muted,
+        Level::Brightness => Icon::Sun,
+        Level::Keyboard => Icon::Keyboard,
+        Level::Microphone => Icon::Microphone,
+    }
+}
+
 const ROW: f32 = 32.0;
 const MEDIA: f32 = 92.0;
 const APPS: f32 = 48.0;
@@ -212,7 +215,11 @@ fn open(assets: &mut Assets, s: &Scene) -> Layer {
     let time = p.text(&s.now.format("%H:%M").to_string(), PAD, cy, 13.0, SEMIBOLD, 80.0, t.text);
     let date = p.text(&when::long_day(s.now), PAD + time + 8.0, cy, 12.5, REGULAR, 200.0, if hot { t.text } else { t.muted });
     hits.push(Hit { x: 0.0, y: 0.0, w: PAD + time + date + 16.0, h: header, action: Action::Calendar });
-    if s.state.battery_matters(s.cfg)
+    if let Some((Peek::Level { kind, value }, _)) = &s.state.peek {
+        let muted = *kind == Level::Muted;
+        p.gauge(w - PAD - 84.0, cy, 84.0, 4.0, if muted { 0.0 } else { *value }, t.faint, t.pearl);
+        p.icon(level_icon(*kind), w - PAD - 84.0 - 24.0, cy, 15.0, t.text);
+    } else if s.state.battery_matters(s.cfg)
         && let Some(b) = s.state.battery
     {
         let color = if b.plugged { t.muted } else { t.warn };
@@ -239,11 +246,8 @@ fn open(assets: &mut Assets, s: &Scene) -> Layer {
             p.text(&track.title, left, y + 15.0, 14.0, SEMIBOLD, max, t.text);
             p.text(&track.artist, left, y + 34.0, 12.5, REGULAR, max, t.muted);
         }
-        let buttons = [
-            (Icon::Previous, Action::Previous, track.can_previous),
-            (if track.playing { Icon::Pause } else { Icon::Play }, Action::PlayPause, true),
-            (Icon::Next, Action::Next, track.can_next),
-        ];
+        let buttons =
+            [(Icon::Previous, Action::Previous, track.can_previous), (if track.playing { Icon::Pause } else { Icon::Play }, Action::PlayPause, true), (Icon::Next, Action::Next, track.can_next)];
         for (i, (icon, action, enabled)) in buttons.into_iter().enumerate() {
             let bx = w - PAD + 6.0 - controls + i as f32 * 34.0;
             let size = if enabled { 16.0 * shrink(&hits) } else { 16.0 };
@@ -319,13 +323,7 @@ fn rows(s: &Scene) -> Vec<Row> {
     if s.cfg.agenda.enabled
         && let Some(e) = s.state.next_event(s.now)
     {
-        out.push(Row {
-            icon: Icon::Calendar,
-            title: e.title.clone(),
-            detail: when::start(s.now, e.start, e.end),
-            progress: None,
-            action: Some(Action::Calendar),
-        });
+        out.push(Row { icon: Icon::Calendar, title: e.title.clone(), detail: when::start(s.now, e.start, e.end), progress: None, action: Some(Action::Calendar) });
     }
     for id in ["tekboard", "syncline"] {
         out.extend(s.state.cards.get(id).into_iter().flat_map(|c| c.rows.clone()));

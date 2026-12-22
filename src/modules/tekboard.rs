@@ -25,11 +25,7 @@ const LOGTIME: &str = "/students/logtime";
 const GOAL_HOURS: f64 = 30.0;
 
 pub fn database(settings: &Settings) -> PathBuf {
-    if settings.database.is_empty() {
-        xdg("XDG_DATA_HOME", ".local/share").join("dev.tekboard.app/tekboard.db")
-    } else {
-        PathBuf::from(&settings.database)
-    }
+    if settings.database.is_empty() { xdg("XDG_DATA_HOME", ".local/share").join("dev.tekboard.app/tekboard.db") } else { PathBuf::from(&settings.database) }
 }
 
 #[derive(Debug, Default)]
@@ -65,22 +61,10 @@ impl Snapshot {
     pub fn card(&self, now: DateTime<Local>) -> Card {
         let mut rows = Vec::new();
         if let Some(e) = self.course(now) {
-            rows.push(Row {
-                icon: Icon::Course,
-                title: e.title.clone(),
-                detail: when::start(now, e.start, e.end),
-                progress: None,
-                action: Some(Action::TekBoard("agenda")),
-            });
+            rows.push(Row { icon: Icon::Course, title: e.title.clone(), detail: when::start(now, e.start, e.end), progress: None, action: Some(Action::TekBoard("agenda")) });
         }
         if let Some((title, at)) = self.deadlines.iter().filter(|(_, at)| *at > now).min_by_key(|(_, at)| *at) {
-            rows.push(Row {
-                icon: Icon::Deadline,
-                title: title.clone(),
-                detail: when::deadline(now, *at),
-                progress: None,
-                action: Some(Action::TekBoard("projects")),
-            });
+            rows.push(Row { icon: Icon::Deadline, title: title.clone(), detail: when::deadline(now, *at), progress: None, action: Some(Action::TekBoard("projects")) });
         }
         if let Some(seconds) = self.logtime {
             rows.push(Row {
@@ -97,9 +81,7 @@ impl Snapshot {
 
 /// Réponse de MY Epitech gardée par TekBoard ; rien si elle manque ou si le site a refusé.
 fn cached(conn: &Connection, route: &str) -> Option<Value> {
-    let body: String = conn
-        .query_row("SELECT body FROM my_cache WHERE route = ?1 AND status BETWEEN 200 AND 299", [route], |r| r.get(0))
-        .ok()?;
+    let body: String = conn.query_row("SELECT body FROM my_cache WHERE route = ?1 AND status BETWEEN 200 AND 299", [route], |r| r.get(0)).ok()?;
     serde_json::from_str(&body).ok()
 }
 

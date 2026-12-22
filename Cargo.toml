@@ -2,6 +2,7 @@
 name = "nacre"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.89"
 license = "GPL-3.0-or-later"
 description = "Un notch natif, discret et extensible pour GNOME/Wayland"
 
@@ -32,8 +33,8 @@ tempfile = "3"
 opt-level = 2
 
 [profile.release]
-lto = "fat"
-codegen-units = 1
+lto = "thin"
+codegen-units = 4
 panic = "abort"
 strip = true
 

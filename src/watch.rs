@@ -55,7 +55,9 @@ impl Watcher {
         }
     }
 
-    pub fn read(&self) -> Changed {
+    /// Après un changement, la base n'est plus suivie jusqu'au prochain appel à `tekboard` :
+    /// une synchronisation qui écrit cent pages ne réveille Nacre qu'une fois.
+    pub fn read(&mut self) -> Changed {
         let mut changed = Changed::default();
         let mut buf = [MaybeUninit::uninit(); 4096];
         let mut reader = inotify::Reader::new(&*self.fd.0, &mut buf);
@@ -68,6 +70,11 @@ impl Watcher {
             if self.tekboard.as_ref().is_some_and(|(wd, _)| *wd == e.wd()) && (name.ends_with(".db") || name.ends_with(".db-wal")) {
                 changed.tekboard = true;
             }
+        }
+        if changed.tekboard
+            && let Some((wd, _)) = self.tekboard.take()
+        {
+            let _ = inotify::remove_watch(&*self.fd.0, wd);
         }
         changed
     }
@@ -95,5 +102,12 @@ mod tests {
         std::fs::write(data.join("tekboard.db-wal"), "x").unwrap();
         let c = w.read();
         assert!(c.config && c.tekboard);
+
+        // Une seule alerte, jusqu'à la relecture.
+        std::fs::write(data.join("tekboard.db-wal"), "y").unwrap();
+        assert!(!w.read().tekboard);
+        w.tekboard(&data.join("tekboard.db"));
+        std::fs::write(data.join("tekboard.db-wal"), "z").unwrap();
+        assert!(w.read().tekboard);
     }
 }

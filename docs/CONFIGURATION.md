@@ -35,6 +35,15 @@ click = "play-pause"
 list = ["TekBoard.desktop", "syncline.desktop", "org.gnome.Nautilus.desktop"]
 ```
 
+**Thème clair.** `encre` est la variante aux gris neutres.
+
+```toml
+[theme]
+name = "craie"
+```
+
+![Thème craie](images/craie.png)
+
 **Garder les bannières de GNOME.** `replace_banners = false` affiche les deux ; `enabled = false` ne garde que GNOME.
 
 ```toml

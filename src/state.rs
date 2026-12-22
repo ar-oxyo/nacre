@@ -30,11 +30,7 @@ pub struct Track {
 impl Track {
     /// Position courante, en microsecondes, déduite sans réinterroger le lecteur.
     pub fn position_at(&self, now: Instant) -> i64 {
-        let moved = if self.playing {
-            (now.saturating_duration_since(self.read_at).as_micros() as f64 * self.rate) as i64
-        } else {
-            0
-        };
+        let moved = if self.playing { (now.saturating_duration_since(self.read_at).as_micros() as f64 * self.rate) as i64 } else { 0 };
         let p = (self.position + moved).max(0);
         if self.length > 0 { p.min(self.length) } else { p }
     }
@@ -151,6 +147,7 @@ pub struct State {
     pub apps: Vec<App>,
     pub cards: BTreeMap<String, Card>,
     pub peek: Option<(Peek, Instant)>,
+    waiting: Option<Peek>,
     pub open: bool,
 }
 
@@ -166,19 +163,41 @@ impl State {
     }
 
     /// Affiche une information ponctuelle. Une information moins importante n'en chasse pas
-    /// une autre. Déployé, le notch ne l'affiche pas : tout y est déjà.
+    /// une autre, et le notch déployé ne montre que les niveaux. Une notification écartée
+    /// attend son tour : la bannière de GNOME s'est déjà effacée pour elle.
     pub fn show(&mut self, peek: Peek, now: Instant, duration: Duration) -> bool {
-        if self.open {
+        let busy = self.peek.as_ref().is_some_and(|(current, until)| *until > now && current.rank() > peek.rank());
+        if busy || (self.open && !matches!(peek, Peek::Level { .. })) {
+            if matches!(peek, Peek::Notification { .. }) {
+                self.waiting = Some(peek);
+            }
             return false;
         }
-        if let Some((current, until)) = &self.peek
-            && *until > now
-            && current.rank() > peek.rank()
+        if let Some((cut @ Peek::Notification { .. }, _)) = self.peek.take()
+            && matches!(peek, Peek::Level { .. })
         {
-            return false;
+            self.waiting = Some(cut);
         }
         self.peek = Some((peek, now + duration));
         true
+    }
+
+    /// Notification en attente, dès que la place est libre.
+    pub fn take_waiting(&mut self) -> Option<Peek> {
+        if self.open || self.peek.is_some() { None } else { self.waiting.take() }
+    }
+
+    /// La notification a disparu côté GNOME. Vrai si elle était affichée.
+    pub fn forget_notification(&mut self, closed: &str) -> bool {
+        let is = |p: &Peek| matches!(p, Peek::Notification { id, .. } if id == closed);
+        if self.waiting.as_ref().is_some_and(is) {
+            self.waiting = None;
+        }
+        let shown = self.peek.as_ref().is_some_and(|(p, _)| is(p));
+        if shown {
+            self.peek = None;
+        }
+        shown
     }
 
     /// Retire ce qui a expiré. Rend vrai si l'affichage change.
@@ -229,19 +248,13 @@ impl State {
             return None;
         }
         let agenda = cfg.agenda.enabled.then_some(self.agenda.iter()).into_iter().flatten();
-        agenda
-            .chain(self.course.iter())
-            .filter(|e| e.start > now && crate::when::minutes_until(now, e.start) <= i64::from(cfg.agenda.remind_min))
-            .min_by_key(|e| e.start)
+        agenda.chain(self.course.iter()).filter(|e| e.start > now && crate::when::minutes_until(now, e.start) <= i64::from(cfg.agenda.remind_min)).min_by_key(|e| e.start)
     }
 }
 
 /// Un événement commencé depuis moins de 15 minutes compte encore comme « prochain ».
 pub fn next_of(events: &[Event], now: DateTime<Local>) -> Option<&Event> {
-    events
-        .iter()
-        .filter(|e| e.start + chrono::Duration::minutes(15) > now && e.end.is_none_or(|end| end > now))
-        .min_by_key(|e| e.start)
+    events.iter().filter(|e| e.start + chrono::Duration::minutes(15) > now && e.end.is_none_or(|end| end > now)).min_by_key(|e| e.start)
 }
 
 #[cfg(test)]
@@ -296,6 +309,28 @@ mod tests {
         assert!(s.show(Peek::Level { kind: Level::Volume, value: 0.5 }, now, Duration::from_secs(1)));
         assert!(s.expire(now + Duration::from_secs(2)));
         assert_eq!(s.face(), Face::Rest);
+        // Coupée par le volume, la notification revient.
+        assert!(matches!(s.take_waiting(), Some(Peek::Notification { .. })));
+        assert!(s.take_waiting().is_none());
+    }
+
+    #[test]
+    fn a_notification_received_while_open_waits_for_the_notch_to_close() {
+        let mut s = State { open: true, ..Default::default() };
+        let now = Instant::now();
+        let n = |id: &str| Peek::Notification { id: id.into(), app: "a".into(), title: "t".into(), body: String::new(), action: Action::Calendar };
+        assert!(!s.show(n("1"), now, Duration::from_secs(3)));
+        assert!(s.take_waiting().is_none());
+        assert!(s.show(Peek::Level { kind: Level::Volume, value: 0.5 }, now, Duration::from_secs(1)));
+        s.expire(now + Duration::from_secs(1));
+        s.open = false;
+        assert_eq!(s.take_waiting(), Some(n("1")));
+        // Lue ailleurs entre-temps : elle ne revient pas.
+        s.open = true;
+        s.show(n("2"), now, Duration::from_secs(3));
+        s.forget_notification("2");
+        s.open = false;
+        assert!(s.take_waiting().is_none());
     }
 
     #[test]

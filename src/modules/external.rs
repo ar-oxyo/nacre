@@ -92,24 +92,14 @@ pub fn publish(cfg: &Config, limiter: &mut Limiter, module: &str, json: &str, no
         if title.is_empty() {
             return Err(invalid("titre vide".into()));
         }
-        let icon = if r.icon.is_empty() {
-            Icon::Dot
-        } else {
-            Icon::by_name(&r.icon).ok_or_else(|| invalid(format!("icône inconnue : {}", clean(&r.icon, 20))))?
-        };
+        let icon = if r.icon.is_empty() { Icon::Dot } else { Icon::by_name(&r.icon).ok_or_else(|| invalid(format!("icône inconnue : {}", clean(&r.icon, 20))))? };
         if r.progress.is_some_and(|p| !(0.0..=1.0).contains(&p)) {
             return Err(invalid("progress entre 0 et 1".into()));
         }
         if r.action.as_ref().is_some_and(|a| a.is_empty() || a.len() > 40 || !a.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')) {
             return Err(invalid("action : 1 à 40 caractères parmi a-z, 0-9, - et _".into()));
         }
-        rows.push(Row {
-            icon,
-            title,
-            detail: clean(&r.detail, MAX_DETAIL),
-            progress: r.progress,
-            action: r.action.map(|action| Action::Module { module: module.into(), action }),
-        });
+        rows.push(Row { icon, title, detail: clean(&r.detail, MAX_DETAIL), progress: r.progress, action: r.action.map(|action| Action::Module { module: module.into(), action }) });
     }
     Ok(Card { rows, expires: Some(now + Duration::from_secs(ttl)) })
 }

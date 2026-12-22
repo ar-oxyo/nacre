@@ -25,7 +25,7 @@ use std::process::{Command, ExitCode, Stdio};
 const HELP: &str = "\
 nacre            lance le notch (l'extension GNOME s'en charge)
 nacre toggle     ouvre ou ferme le notch, à associer à un raccourci clavier
-nacre check      vérifie la configuration
+nacre check      vérifie la configuration et ce que Nacre lit de TekBoard
 nacre --version";
 
 fn main() -> ExitCode {
@@ -55,16 +55,31 @@ fn main() -> ExitCode {
 
 fn check() -> Result<()> {
     let path = Config::path();
-    if path.exists() {
-        Config::load(&path)?;
+    let cfg = if path.exists() {
+        let cfg = Config::load(&path)?;
         println!("{} est valide", path.display());
+        cfg
     } else {
         println!("{} n'existe pas : valeurs par défaut", path.display());
+        Config::default()
+    };
+    let settings = &cfg.modules.tekboard;
+    let db = modules::tekboard::database(settings);
+    if !settings.enabled {
+        println!("TekBoard : désactivé");
+    } else if !db.exists() {
+        println!("TekBoard : base absente ({})", db.display());
+    } else {
+        // Des nombres, pas de contenu : la sortie doit pouvoir se coller dans un rapport.
+        let s = modules::tekboard::read(settings, chrono::Local::now())?;
+        let logtime = s.logtime.map_or("aucun jour connu cette semaine".into(), when::hours);
+        println!("TekBoard : {} séance(s) à venir sur 7 jours, {} rendu(s) à venir, logtime : {logtime}", s.courses.len(), s.deadlines.len());
     }
     Ok(())
 }
 
 fn run() -> Result<()> {
+    let born = std::time::Instant::now();
     let path = Config::path();
     let cfg = Config::load(&path).unwrap_or_else(|e| {
         eprintln!("nacre : valeurs par défaut utilisées : {e:#}");
@@ -81,7 +96,7 @@ fn run() -> Result<()> {
         let _ = std::fs::create_dir_all(dir);
     }
     let watcher = watch::Watcher::new(&path).context("surveillance de la configuration")?;
-    let surface = wayland::Surface::new(&globals, qh, cfg.notch.width)?;
+    let surface = wayland::Surface::new(&globals, qh, cfg.notch.width, born)?;
     let (tx, rx) = channel::channel();
     let shared = services::Shared::new(cfg.clone());
 

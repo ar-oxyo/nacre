@@ -157,7 +157,7 @@ impl<'a> Painter<'a> {
             self.pixmap.draw_pixmap(x, y, icon.as_ref(), &paint, Transform::identity(), None);
         } else {
             let mut gray = icon.clone();
-            for p in gray.data_mut().chunks_exact_mut(4) {
+            for p in gray.data_mut().as_chunks_mut::<4>().0 {
                 // Luminance relevée : une icône sombre resterait invisible sur le noir.
                 let l = (u32::from(p[0]) * 54 + u32::from(p[1]) * 183 + u32::from(p[2]) * 19) / 256;
                 let l = (l * 3 / 4 + u32::from(p[3]) / 5).min(u32::from(p[3])) as u8;
@@ -259,8 +259,8 @@ pub fn compose(canvas: &mut [u8], width: usize, shell: Shell, body: Rgba, sheets
             continue;
         }
         let row = &mut canvas[y * width * 4..][..width * 4];
-        for p in row[x0 * 4..x1 * 4].chunks_exact_mut(4) {
-            p.copy_from_slice(&body);
+        for p in row[x0 * 4..x1 * 4].as_chunks_mut::<4>().0 {
+            *p = body;
         }
         for s in sheets {
             blend_row(row, x0, x1, width, y, s);
@@ -297,7 +297,7 @@ fn blend_row(row: &mut [u8], x0: usize, x1: usize, width: usize, y: usize, s: &S
     let n = (to - from) as usize;
     let src = &s.pixmap.data()[(y * sw + (from - left) as usize) * 4..][..n * 4];
     let dst = &mut row[from as usize * 4..][..n * 4];
-    for (d, s) in dst.chunks_exact_mut(4).zip(src.chunks_exact(4)) {
+    for (d, s) in dst.as_chunks_mut::<4>().0.iter_mut().zip(src.as_chunks::<4>().0) {
         if s[3] == 0 {
             continue;
         }

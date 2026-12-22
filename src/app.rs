@@ -180,10 +180,7 @@ impl App {
                 }
             }
             Event::NotificationClosed(id) => {
-                if matches!(&self.state.peek, Some((Peek::Notification { id: shown, .. }, _)) if *shown == id) {
-                    self.state.peek = None;
-                    self.dirty = true;
-                }
+                self.dirty |= self.state.forget_notification(&id);
             }
             Event::Card { module, card } => {
                 // Préfixe : un module tiers ne peut pas prendre la place d'un module intégré.
@@ -280,11 +277,12 @@ impl App {
         if settings.enabled {
             let path = tekboard::database(settings);
             if path.exists() {
+                // Avant la lecture : une écriture simultanée sera signalée.
+                self.watcher.tekboard(&path);
                 match tekboard::read(settings, Local::now()) {
                     Ok(s) => self.tekboard = s,
                     Err(e) => eprintln!("nacre : TekBoard ignoré : {e}"),
                 }
-                self.watcher.tekboard(&path);
             }
         }
         self.refresh_cards();
@@ -488,6 +486,9 @@ impl App {
             *until = now + Duration::from_millis(600);
         }
         self.dirty |= self.state.expire(now);
+        if let Some(p) = self.state.take_waiting() {
+            self.peek(p, now);
+        }
 
         self.draw();
 

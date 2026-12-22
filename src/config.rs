@@ -217,15 +217,7 @@ impl Default for Animation {
 }
 impl Default for Behavior {
     fn default() -> Self {
-        Self {
-            hover: Hover::Open,
-            hover_delay_ms: 160,
-            close_delay_ms: 280,
-            click: Click::Open,
-            middle_click: Click::PlayPause,
-            scroll: Scroll::Volume,
-            peek_ms: 2600,
-        }
+        Self { hover: Hover::Open, hover_delay_ms: 160, close_delay_ms: 280, click: Click::Open, middle_click: Click::PlayPause, scroll: Scroll::Volume, peek_ms: 2600 }
     }
 }
 impl Default for Notifications {
@@ -310,10 +302,7 @@ impl Config {
 
 /// Dossier XDG, avec son repli sous `$HOME`.
 pub fn xdg(var: &str, fallback: &str) -> PathBuf {
-    std::env::var_os(var)
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(fallback))
+    std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(fallback))
 }
 
 #[cfg(test)]

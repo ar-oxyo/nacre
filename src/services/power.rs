@@ -4,7 +4,7 @@ use crate::app::Event;
 use crate::state::Battery;
 use calloop::channel::Sender;
 use futures_util::StreamExt;
-use zbus::{Connection, MatchRule, MessageStream, fdo::PropertiesProxy, message::Type, OwnedVariant};
+use zbus::{Connection, MatchRule, MessageStream, OwnedVariant, fdo::PropertiesProxy, message::Type};
 
 const NAME: &str = "org.freedesktop.UPower";
 const ROOT: &str = "/org/freedesktop/UPower";

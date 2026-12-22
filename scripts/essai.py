@@ -43,7 +43,7 @@ def outer(out):
     env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XAUTHORITY", "GNOME_SHELL_SESSION_MODE", "GNOME_KEYRING_CONTROL", "SSH_AUTH_SOCK")}
     env.update(
         XDG_RUNTIME_DIR=str(tmp / "run"), XDG_CONFIG_HOME=str(tmp / "config"), XDG_DATA_HOME=str(tmp / "data"),
-        XDG_CACHE_HOME=str(tmp / "cache"), GSETTINGS_BACKEND="keyfile", NACRE_BIN=os.environ.get("NACRE_BIN", str(REPO / "target/release/nacre")),
+        XDG_CACHE_HOME=str(tmp / "cache"), GSETTINGS_BACKEND="keyfile", NACRE_BIN=os.path.abspath(os.environ.get("NACRE_BIN", REPO / "target/release/nacre")),
         NACRE_STATS="1", NO_AT_BRIDGE="1", GIO_USE_VFS="local",
     )
     try:
@@ -198,7 +198,6 @@ class Essai:
         self.move(LOGICAL // 2, 12)
         time.sleep(0.9)
         self.shot("6-ouvert")
-        self.eval("global._clicked = 0")
         self.move(LOGICAL // 2 + 154, 64)
         time.sleep(0.3)
         self.shot("7-survol")
@@ -214,9 +213,23 @@ class Essai:
         time.sleep(0.4)
         self.check("un clic sur la progression déplace la lecture", 120e6 < self.player("Position") < 180e6)
         self.check("le clavier reste où il était", not self.window()["focus"])
+        self.eval("Main.osdWindowManager.showAll(imports.gi.Gio.Icon.new_for_string('display-brightness-symbolic'), null, 0.4, 1)")
+        subprocess.run(["notify-send", "-a", "Messages", "Pendant l'ouverture"], check=False)
+        time.sleep(0.4)
+        self.shot("8b-niveau-ouvert")
         self.move(200, 600)
         time.sleep(0.9)
-        self.shot("9-referme", h=80)
+        self.shot("9-notification-differee", h=80)
+        time.sleep(5.2)
+        self.move(LOGICAL // 2, 12)
+        time.sleep(0.7)
+        self.click(LOGICAL // 2 - 120, 18)
+        time.sleep(0.6)
+        self.check("un clic sur la date ouvre le calendrier", self.eval("Main.panel.statusArea.dateMenu.menu.isOpen") is True)
+        self.shot("9b-calendrier", w=900, h=560)
+        self.eval("Main.panel.statusArea.dateMenu.menu.close()")
+        self.move(200, 600)
+        time.sleep(0.6)
 
         print("Module tiers")
         for name, args in (("module inconnu refusé", ("autre", '{"rows":[{"title":"x"}]}')), ("contenu invalide refusé", ("demo", '{"rows":[]}'))):

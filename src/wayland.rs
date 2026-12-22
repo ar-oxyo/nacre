@@ -104,6 +104,8 @@ pub struct Surface {
     painted: [i32; 4],
     /// Temps de dessin, avec `NACRE_STATS=1`.
     stats: Option<Vec<u32>>,
+    born: Instant,
+    shown: bool,
 }
 
 fn surface_width(notch: u32) -> u32 {
@@ -111,7 +113,7 @@ fn surface_width(notch: u32) -> u32 {
 }
 
 impl Surface {
-    pub fn new(globals: &GlobalList, qh: QueueHandle<App>, notch_width: u32) -> Result<Self> {
+    pub fn new(globals: &GlobalList, qh: QueueHandle<App>, notch_width: u32, born: Instant) -> Result<Self> {
         let compositor = CompositorState::bind(globals, &qh).context("wl_compositor absent")?;
         let shell = XdgShell::bind(globals, &qh).context("xdg_shell absent")?;
         let shm = Shm::bind(globals, &qh).context("wl_shm absent")?;
@@ -158,6 +160,8 @@ impl Surface {
             motion: Motion { w: Spring::new(0.0), h: Spring::new(0.0), r: Spring::new(0.0), fade: 1.0, pace: 1.0, last: None },
             painted: [0; 4],
             stats: std::env::var_os("NACRE_STATS").map(|_| Vec::new()),
+            born,
+            shown: false,
         })
     }
 
@@ -213,7 +217,9 @@ impl Surface {
         let r = layer.radius * self.scale;
         let old = self.layer.take();
         let m = &mut self.motion;
-        if transition != Transition::None && let Some(old) = old {
+        if transition != Transition::None
+            && let Some(old) = old
+        {
             if transition == Transition::Full {
                 m.w.to(w);
                 m.h.to(h);
@@ -294,7 +300,7 @@ impl Surface {
         }
         compose(canvas, bw as usize, Shell { x, w, h, radius: m.r.value, ear }, theme.body, &sheets);
         if !rgba {
-            for p in canvas.chunks_exact_mut(4) {
+            for p in canvas.as_chunks_mut::<4>().0 {
                 p.swap(0, 2);
             }
         }
@@ -320,6 +326,10 @@ impl Surface {
     }
 
     fn record(&mut self, started: Instant) {
+        if self.stats.is_some() && !self.shown {
+            self.shown = true;
+            eprintln!("nacre-stats premiere_image_us={}", self.born.elapsed().as_micros());
+        }
         let done = !self.animating;
         if let Some(s) = &mut self.stats {
             s.push(started.elapsed().as_micros() as u32);

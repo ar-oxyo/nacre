@@ -18,12 +18,8 @@ pub struct Bridge {
 }
 
 async fn from_shell(conn: &Connection, header: &Header<'_>) -> fdo::Result<()> {
-    let owner = fdo::DBusProxy::new(conn).await?.get_name_owner("org.gnome.Shell".try_into().map_err(zbus::Error::from)?).await?;
-    if header.sender().is_some_and(|s| s.as_str() == owner.as_str()) {
-        Ok(())
-    } else {
-        Err(fdo::Error::AccessDenied("réservé à GNOME Shell".into()))
-    }
+    let owner = fdo::DBusProxy::new(conn).await?.get_name_owner("org.gnome.Shell".try_into()?).await?;
+    if header.sender().is_some_and(|s| s.as_str() == owner.as_str()) { Ok(()) } else { Err(fdo::Error::AccessDenied("réservé à GNOME Shell".into())) }
 }
 
 fn local(seconds: i64) -> Option<DateTime<Local>> {
@@ -56,13 +52,7 @@ impl Bridge {
 
     async fn notification(&self, id: &str, app: &str, title: &str, body: &str, #[zbus(header)] h: Header<'_>, #[zbus(connection)] c: &Connection) -> fdo::Result<()> {
         from_shell(c, &h).await?;
-        let _ = self.tx.send(Event::Peek(Peek::Notification {
-            id: id.into(),
-            app: clean(app, 40),
-            title: clean(title, 120),
-            body: clean(body, 200),
-            action: Action::Notification(id.into()),
-        }));
+        let _ = self.tx.send(Event::Peek(Peek::Notification { id: id.into(), app: clean(app, 40), title: clean(title, 120), body: clean(body, 200), action: Action::Notification(id.into()) }));
         Ok(())
     }
 
@@ -83,11 +73,8 @@ impl Bridge {
     /// (titre, début, fin) en secondes Unix.
     async fn set_agenda(&self, events: Vec<(String, i64, i64)>, #[zbus(header)] h: Header<'_>, #[zbus(connection)] c: &Connection) -> fdo::Result<()> {
         from_shell(c, &h).await?;
-        let events = events
-            .into_iter()
-            .take(50)
-            .filter_map(|(title, start, end)| Some(Appointment { title: clean(&title, 120), start: local(start)?, end: local(end).filter(|_| end > start) }))
-            .collect();
+        let events =
+            events.into_iter().take(50).filter_map(|(title, start, end)| Some(Appointment { title: clean(&title, 120), start: local(start)?, end: local(end).filter(|_| end > start) })).collect();
         let _ = self.tx.send(Event::Agenda(events));
         Ok(())
     }

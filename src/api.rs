@@ -76,12 +76,7 @@ impl Api {
 
 pub async fn serve(tx: Sender<Event>, shared: Shared) -> Result<Connection, String> {
     let build = async {
-        connection::Builder::session()
-            .serve_at(PATH, Api { tx: tx.clone(), shared: shared.clone() })
-            .serve_at(shell_bridge::PATH, shell_bridge::Bridge { tx, shared })
-            .name(NAME)
-            .build()
-            .await
+        connection::Builder::session().serve_at(PATH, Api { tx: tx.clone(), shared: shared.clone() }).serve_at(shell_bridge::PATH, shell_bridge::Bridge { tx, shared }).name(NAME).build().await
     };
     build.await.map_err(|e| match e {
         zbus::Error::NameTaken => "Nacre tourne déjà".into(),
