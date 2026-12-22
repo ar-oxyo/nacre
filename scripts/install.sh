@@ -7,11 +7,17 @@ uuid=nacre@ar-oxyo.github.io
 bin="$HOME/.local/bin"
 ext="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$uuid"
 
-cargo build --release --locked
+# L'archive d'une version contient déjà le binaire ; le dépôt, lui, se compile.
+if [ -x ./nacre ]; then
+    built=./nacre
+else
+    cargo build --release --locked
+    built=target/release/nacre
+fi
 
 mkdir -p "$bin" "$ext"
 # Remplacement atomique : le binaire en cours d'exécution n'est pas tronqué.
-install -m755 target/release/nacre "$bin/.nacre.new"
+install -m755 "$built" "$bin/.nacre.new"
 mv -f "$bin/.nacre.new" "$bin/nacre"
 install -m644 extension/extension.js extension/metadata.json "$ext/"
 

@@ -1,8 +1,12 @@
-# Nacre
+<p align="center"><img src="docs/images/icone.svg" width="96" alt="" /></p>
 
-Un notch pour GNOME, natif Wayland, écrit en Rust.
+<h1 align="center">Nacre</h1>
 
-Au repos, l'heure et rien d'autre. Il s'élargit un instant quand quelque chose change, et s'ouvre au survol.
+<p align="center">Un notch pour GNOME, natif Wayland, écrit en Rust.<br/>Au repos, l'heure et rien d'autre. Il s'élargit un instant quand quelque chose change, et s'ouvre au survol.</p>
+
+<p align="center"><a href="https://github.com/ar-oxyo/nacre/releases/latest"><b>Télécharger la dernière version</b></a> · <a href="docs/CONFIGURATION.md">Configuration</a> · <a href="CHANGELOG.md">Nouveautés</a></p>
+
+> **Projet personnel, non officiel.** Nacre est développé seul par Thibault Eininger. Il n'est ni produit, ni validé, ni soutenu par le projet GNOME.
 
 ![Nacre déployé](docs/images/ouvert.png)
 
@@ -16,21 +20,27 @@ Au repos, l'heure et rien d'autre. Il s'élargit un instant quand quelque chose 
 
 Un bloc sans donnée disparaît. Nacre n'affiche jamais une valeur qu'il n'a pas pu lire.
 
-![Morceau, volume et notification](docs/images/ponctuel.png)
+| Au repos, puis un instant | Thème Craie |
+| --- | --- |
+| ![L'heure seule, avec de la musique, nouveau morceau, volume, notification](docs/images/ponctuel.png) | ![Nacre déployé, en thème clair](docs/images/craie.png) |
 
 ## Prérequis
 
-GNOME Shell 50 sous Wayland, et Rust 1.89 ou plus récent. Développé et essayé sur Ubuntu 26.04 seulement.
+GNOME Shell 50 sous Wayland, en x86_64 avec la glibc 2.43 pour l'archive précompilée. Rust 1.89 ou plus récent pour compiler soi-même. Développé et essayé sur Ubuntu 26.04 seulement.
 
 ## Installer
 
-Depuis le dossier du dépôt :
+Télécharger `nacre-<version>-x86_64-linux.tar.gz` depuis la [dernière version](https://github.com/ar-oxyo/nacre/releases/latest), puis :
 
 ```sh
+tar xf nacre-*-x86_64-linux.tar.gz
+cd nacre-*-x86_64-linux
 ./scripts/install.sh
 ```
 
-Le script compile et copie dans `~/.local`, sans `sudo`, et **n'active rien**. Se déconnecter puis se reconnecter, pour que GNOME découvre l'extension, puis :
+Depuis les sources, la même commande dans le dossier du dépôt compile d'abord le binaire. Pour vérifier le téléchargement : `sha256sum -c SHA256SUMS`.
+
+Le script copie dans `~/.local`, sans `sudo`, et **n'active rien**. Se déconnecter puis se reconnecter, pour que GNOME découvre l'extension, puis :
 
 ```sh
 gnome-extensions enable nacre@ar-oxyo.github.io
