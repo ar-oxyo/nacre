@@ -88,7 +88,14 @@ fn rest(assets: &mut Assets, s: &Scene) -> Layer {
     let playing = s.cfg.media.enabled && s.state.track.as_ref().is_some_and(|t| t.playing);
     let reminder: Option<&Event> = s.state.reminder(s.cfg, s.now);
     let low = s.state.battery.filter(|b| s.cfg.battery.enabled && !b.plugged && b.percent <= s.cfg.battery.low);
-    fitted(assets, s, 0, 76.0, 300.0, |p, _| {
+    fitted(assets, s, 0, 76.0, 300.0, |p, w| {
+        if !playing && reminder.is_none() && low.is_none() {
+            // L'heure seule est plus étroite que le minimum : centrée, et non calée à gauche.
+            let time = p.line(&s.now.format("%H:%M").to_string(), 13.0, SEMIBOLD, 80.0);
+            let wide = p.width(&time);
+            p.put(&time, (w - wide) / 2.0, cy, t.text);
+            return wide + 2.0 * PAD;
+        }
         let mut x = PAD;
         if playing {
             x = 8.0;
@@ -332,4 +339,27 @@ fn rows(s: &Scene) -> Vec<Row> {
         out.extend(card.rows.clone());
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::ThemeName;
+    use chrono::TimeZone;
+
+    #[test]
+    fn a_lone_clock_is_centred() {
+        let (state, cfg) = (State::default(), Config::default());
+        let mut assets = Assets::new("sans");
+        for scale in [1.0, 1.25, 2.0] {
+            let now = Local.with_ymd_and_hms(2026, 1, 5, 20, 8, 0).unwrap();
+            let scene = Scene { state: &state, cfg: &cfg, theme: Theme::get(ThemeName::Nacre), scale, bar: 32.0, hover: None, pressed: None, now, instant: Instant::now() };
+            let layer = build(&mut assets, &scene);
+            let w = layer.pixmap.width() as usize;
+            let inked: Vec<usize> = layer.pixmap.pixels().iter().enumerate().filter(|(_, p)| p.alpha() > 0).map(|(i, _)| i % w).collect();
+            // Sans aucune police installée, rien n'est peint : rien à vérifier.
+            let (Some(left), Some(right)) = (inked.iter().min(), inked.iter().max()) else { return };
+            assert!(left.abs_diff(w - 1 - right) <= 2, "échelle {scale} : {left} à gauche, {} à droite", w - 1 - right);
+        }
+    }
 }
