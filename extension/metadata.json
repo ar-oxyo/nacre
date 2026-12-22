@@ -1,0 +1,8 @@
+{
+  "uuid": "nacre@ar-oxyo.github.io",
+  "name": "Nacre",
+  "description": "Place le notch Nacre au-dessus de la barre et le relie au volume, à la luminosité, à l'agenda et aux notifications.",
+  "shell-version": ["50"],
+  "url": "https://github.com/ar-oxyo/nacre",
+  "version-name": "0.1.0"
+}

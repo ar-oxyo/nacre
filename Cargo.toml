@@ -1,0 +1,45 @@
+[package]
+name = "nacre"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Un notch natif, discret et extensible pour GNOME/Wayland"
+
+[dependencies]
+anyhow = "1.0.105"
+calloop = "0.14.5"
+calloop-wayland-source = "0.4.2"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+cosmic-text = "0.19.0"
+futures-channel = { version = "0.3.34", default-features = false, features = ["alloc", "std"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["alloc", "std"] }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+libc = "0.2"
+resvg = { version = "0.51.0", default-features = false }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+rustix = { version = "1.1.7", features = ["time", "fs", "event"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+smithay-client-toolkit = { version = "0.21.1", default-features = false, features = ["calloop"] }
+tiny-skia = "0.12.0"
+toml = "1.2.3"
+zbus = "6.8.0"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Pour itérer : presque aussi rapide à l'exécution, bien plus à la compilation.
+[profile.essai]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true

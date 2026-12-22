@@ -1,0 +1,67 @@
+# Nacre : ~/.config/nacre/config.toml
+# Rechargé à chaque enregistrement. Une erreur est signalée dans le journal et
+# l'ancienne configuration reste active. Supprimer une ligne = valeur par défaut.
+
+[notch]
+height = 0            # hauteur au repos ; 0 = celle de la barre GNOME
+width = 372           # largeur déployée (320 à 560)
+position = "center"   # "left", "center" ou "right"
+offset = 0            # décalage horizontal en pixels
+hide_clock = true     # Nacre remplace l'horloge de GNOME
+
+[theme]
+name = "nacre"        # "nacre", "encre" (gris neutres) ou "craie" (clair)
+font = ""             # vide = Ubuntu Sans
+
+[animation]
+enabled = true        # le réglage « Réduire les animations » de GNOME est aussi respecté
+duration_ms = 240
+
+[behavior]
+hover = "open"        # "open" ou "none"
+hover_delay_ms = 160
+close_delay_ms = 280
+click = "open"        # "open", "play-pause" ou "none"
+middle_click = "play-pause"
+scroll = "volume"     # "volume" ou "none"
+peek_ms = 2600        # durée d'une information ponctuelle
+
+[notifications]
+enabled = true
+replace_banners = true  # les notifications critiques restent à GNOME
+ignore = []             # noms d'applications laissées à GNOME
+
+[media]
+enabled = true
+announce = true       # annonce le nouveau morceau
+remote_art = true     # télécharge les pochettes https du lecteur
+ignore = []           # par exemple ["firefox"]
+
+[agenda]
+enabled = true
+remind_min = 15       # rappel avant un événement ; 0 = jamais
+
+[battery]
+enabled = true
+low = 20              # seuil d'affichage, en %
+
+[apps]
+enabled = true
+list = []             # par exemple ["org.gnome.Nautilus.desktop"] ; vide = favoris du dock
+max = 7
+
+[modules.tekboard]
+enabled = true
+database = ""         # vide = ~/.local/share/dev.tekboard.app/tekboard.db (lecture seule)
+course = true
+deadline = true
+logtime = true
+
+[modules.syncline]
+enabled = true
+
+# Un module tiers n'est accepté que s'il est déclaré ici. Voir docs/MODULES.md.
+# [modules.external.mon-module]
+# enabled = true
+# notify = true
+# app = "mon-app.desktop"
